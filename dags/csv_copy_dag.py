@@ -1,4 +1,4 @@
-"""One DAG, one task: read orders.csv, write orders_clean.csv through SQL."""
+"""One DAG, one task: read alm_orders.csv, write alm_orders_clean.csv through SQL."""
 import csv
 from datetime import datetime
 from pathlib import Path
@@ -8,13 +8,13 @@ from airflow.sdk import DAG
 from datahub_airflow_plugin.entities import Dataset
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "data" / "input" / "orders.csv"
-TARGET = ROOT / "data" / "output" / "orders_clean.csv"
+SOURCE = ROOT / "data" / "input" / "alm_orders.csv"
+TARGET = ROOT / "data" / "output" / "alm_orders_clean.csv"
 
 CLEAN_SQL = """
-CREATE TABLE orders_clean AS
+CREATE TABLE alm_orders_clean AS
 SELECT order_id, customer, amount, status
-FROM orders
+FROM alm_orders
 WHERE status <> ''
 """
 
@@ -26,11 +26,11 @@ class CsvCopyOperator(SQLExecuteQueryOperator):
             reader = csv.DictReader(src)
             columns = list(reader.fieldnames)
             rows = [[row[name] for name in columns] for row in reader]
-        hook.run(["DROP TABLE IF EXISTS orders", f"CREATE TABLE orders ({', '.join(columns)})"])
-        hook.insert_rows("orders", rows, target_fields=columns, replace=False)
-        hook.run("DROP TABLE IF EXISTS orders_clean")
+        hook.run(["DROP TABLE IF EXISTS alm_orders", f"CREATE TABLE alm_orders ({', '.join(columns)})"])
+        hook.insert_rows("alm_orders", rows, target_fields=columns, replace=False)
+        hook.run("DROP TABLE IF EXISTS alm_orders_clean")
         super().execute(context)
-        cleaned = hook.get_records("SELECT order_id, customer, amount, status FROM orders_clean")
+        cleaned = hook.get_records("SELECT order_id, customer, amount, status FROM alm_orders_clean")
         with TARGET.open("w", newline="") as out:
             writer = csv.writer(out)
             writer.writerow(columns)
@@ -38,11 +38,11 @@ class CsvCopyOperator(SQLExecuteQueryOperator):
         return len(cleaned)
 
 
-with DAG(dag_id="csv_copy", start_date=datetime(2026, 1, 1), schedule=None, catchup=False, tags=["change-management"]):
+with DAG(dag_id="alm_csv_copy", start_date=datetime(2026, 1, 1), schedule=None, catchup=False, tags=["change-management"]):
     CsvCopyOperator(
-        task_id="copy_orders",
+        task_id="alm_copy_orders",
         conn_id="sqlite_default",
         sql=CLEAN_SQL,
-        inlets=[Dataset("git", "data/input/orders.csv")],
-        outlets=[Dataset("airflow", "data/output/orders_clean.csv")],
+        inlets=[Dataset("git", "data/input/alm_orders.csv")],
+        outlets=[Dataset("airflow", "data/output/alm_orders_clean.csv")],
     )
