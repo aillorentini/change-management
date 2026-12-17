@@ -1,4 +1,4 @@
-"""One DAG, one task: read alm_orders.csv, write alm_orders_clean.csv through SQL."""
+"""One DAG, one task: read alm_returns.csv, write alm_orders_clean.csv through SQL."""
 import csv
 from datetime import datetime
 from pathlib import Path
@@ -8,7 +8,7 @@ from airflow.sdk import DAG
 from datahub_airflow_plugin.entities import Dataset
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "data" / "input" / "alm_orders.csv"
+SOURCE = ROOT / "data" / "input" / "alm_returns.csv"
 TARGET = ROOT / "data" / "output" / "alm_orders_clean.csv"
 
 CLEAN_SQL = """
@@ -43,6 +43,6 @@ with DAG(dag_id="alm_csv_copy", start_date=datetime(2026, 1, 1), schedule=None, 
         task_id="alm_copy_orders",
         conn_id="sqlite_default",
         sql=CLEAN_SQL,
-        inlets=[Dataset("git", "data/input/alm_orders.csv")],
+        inlets=[Dataset("git", "data/input/alm_returns.csv")],
         outlets=[Dataset("airflow", "data/output/alm_orders_clean.csv")],
     )
